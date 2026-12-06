@@ -1,26 +1,27 @@
 {
 	"schemaVersion": 1,
-	"id": "examplemod",
+	"id": "bestmap",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This mod aims to help new BTA modders.",
+	"name": "Bestmap",
+	"description": "A port of Bestsoft's BTA minimap mod to fabric loader",
 	"authors": [
-		"Turnip Labs"
+		"Apollointhehouse",
+		"Bestsoft100"
 	],
 	"contact": {
 		"homepage": "",
-		"sources": ""
+		"sources": "https://github.com/Apollointhehouse/Bestmap"
 	},
 	"icon": "icon.png",
 	"license": "CC0-1.0",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"turniplabs.examplemod.ExampleMod"
+			"dev.apollointhehouse.bestmap.Bestmap"
 		]
 	},
 	"mixins": [
-		"examplemod.mixins.json"
+		"bestmap.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=${fabricloader}",
