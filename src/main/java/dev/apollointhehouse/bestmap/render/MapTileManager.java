@@ -4,7 +4,7 @@ import dev.apollointhehouse.bestmap.Bestmap;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.*;
 
 public class MapTileManager {
 
@@ -31,8 +31,8 @@ public class MapTileManager {
 		glBindTexture(GL_TEXTURE_2D, texture);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width * TILEWIDTH, width * TILEWIDTH, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
 	}
 
@@ -59,12 +59,12 @@ public class MapTileManager {
 			byte a = color.get(j + 3);
 			byte r = color.get(j + 2);
 			byte g = color.get(j + 1);
-			byte b = color.get(j + 0);
+			byte b = color.get(j);
 
-			color.put(j + 0, (byte) r); //r
-			color.put(j + 1, (byte) g); //g
-			color.put(j + 2, (byte) b); //b
-			color.put(j + 3, (byte) a); //a
+			color.put(j, r); //r
+			color.put(j + 1, g); //g
+			color.put(j + 2, b); //b
+			color.put(j + 3, a); //a
 		}
 
 		int tileX = tile % width;

@@ -7,8 +7,10 @@ import dev.apollointhehouse.bestmap.mc.IDimension;
 import dev.apollointhehouse.bestmap.mc.Player;
 import dev.apollointhehouse.bestmap.render.style.MapStyle;
 import dev.apollointhehouse.bestmap.waypoint.Waypoint;
+import net.minecraft.client.render.renderer.CompareFunc;
 import net.minecraft.client.render.renderer.GLRenderer;
-import net.minecraft.client.render.tessellator.Tessellator;
+import net.minecraft.client.render.renderer.Shaders;
+import net.minecraft.client.render.renderer.State;
 import net.minecraft.client.render.tessellator.TessellatorShader;
 import net.minecraft.core.util.helper.MathHelper;
 import net.minecraft.core.world.World;
@@ -27,14 +29,14 @@ import static org.lwjgl.opengl.GL11.*;
 
 public class MapRender implements WorldListener {
 
-	private Bestmap minimap;
+	private final Bestmap minimap;
 	private World world;
 
-	private RenderHelper renderHelper = new RenderHelper();
+	private final RenderHelper renderHelper = new RenderHelper();
 
-	private List<MapChunk> renderChunksUnused = new ArrayList<>();
-	private List<MapChunk> renderChunksUsed = new ArrayList<>();
-	private Map<Integer, MapChunk> chunks = new HashMap<>();
+	private final List<MapChunk> renderChunksUnused = new ArrayList<>();
+	private final List<MapChunk> renderChunksUsed = new ArrayList<>();
+	private final Map<Integer, MapChunk> chunks = new HashMap<>();
 
 	public final MapTileManager mapTileManager;
 	public final MapTileRenderer mapTileRenderer;
@@ -42,8 +44,8 @@ public class MapRender implements WorldListener {
 	public final int maskTexture;
 	public final int mapTexture;
 
-	private ByteBuffer colorBuffer = ByteBuffer.allocateDirect(16 * 16 * 4).order(ByteOrder.nativeOrder());
-	private IntBuffer colorBufferInt = colorBuffer.asIntBuffer();
+	private final ByteBuffer colorBuffer = ByteBuffer.allocateDirect(16 * 16 * 4).order(ByteOrder.nativeOrder());
+	private final IntBuffer colorBufferInt = colorBuffer.asIntBuffer();
 
 	///////////////////////////////
 
@@ -177,96 +179,79 @@ public class MapRender implements WorldListener {
 
 		///////////////////////////////
 
-		glEnable(GL_BLEND);
-		glBlendFunc(770, 771);
-
 		if(enableMask) {
-			glEnable(GL_DEPTH_TEST);
-			glDepthFunc(GL_ALWAYS);
-			glColorMask(false, false, false, false);
-			glDisable(GL_TEXTURE_2D);
-			glColor3d(1.0, 1.0, 1.0);
+			GLRenderer.enableState(State.DEPTH_TEST);
+			GLRenderer.setDepthFunc(CompareFunc.ALWAYS);
+			GLRenderer.setColorMask(false, false, false, false);
+			GLRenderer.setShader(Shaders.COLOR);
+			GLRenderer.setColor1i(0xFFFFFFFF);
 
 			tessellator.startDrawingQuads();
-			GLRenderer.setColor3f(1.0f, 1.0f, 1.0f);
-//			tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
-
-			renderHelper.drawRectangle(tessellator, 0, 0, displayWidth, displayHeight, 0, 0, 0, 0, 32);
-
-//			tessellator.setColorOpaque_F(0.0f, 0.0f, 1.0f);
-			GLRenderer.setColor3f(0.0f, 0.0f, 1.0f);
-			renderHelper.drawRectangle(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0, 0, 1, 1, -32);
+			renderHelper.drawRectangleNoUV(tessellator, 0, 0, displayWidth, displayHeight, 32);
+			renderHelper.drawRectangleNoUV(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, -32);
 			tessellator.draw();
 
-			glDepthFunc(GL_LEQUAL);
+			GLRenderer.setDepthFunc(CompareFunc.LESS_EQUAL);
 			if(enableMaskTexture) {
-				glEnable(GL_TEXTURE_2D);
+				GLRenderer.setShader(Shaders.INTERFACE);
+
+				GLRenderer.setAlphaTest(0.1f);
 				glBindTexture(GL_TEXTURE_2D, maskTexture);
 				tessellator.startDrawingQuads();
-//				tessellator.setColorOpaque_F(0.0f, 1.0f, 0.0f);
-				GLRenderer.setColor3f(0.0f, 1.0f, 0.0f);
 				renderHelper.drawRectangle(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0, 0, 1, 1, 64);
 				tessellator.draw();
+				GLRenderer.setAlphaTest(0.0f);
 			}
 
-			glColorMask(true, true, true, true);
+			GLRenderer.setColorMask(true, true, true, true);
 		}
 
-		glDisable(GL_TEXTURE_2D);
-		glColor4d(0.1, 0.1, 0.1, 0.9);
+		GLRenderer.setShader(Shaders.COLOR);
+		GLRenderer.setColor4f(0.1f, 0.1f, 0.1f, 0.9f);
 		tessellator.startDrawingQuads();
-		renderHelper.drawRectangle(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0, 0, 0, 0, 0);
+		renderHelper.drawRectangleNoUV(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0);
 		tessellator.draw();
 
-		glPushMatrix();
-		glTranslated(mapCenterX, mapCenterY, 0);
-
-		boolean rotate = minimap.config.mapConfig.rotateMap.value;
-		if(rotate) {
-			glPushMatrix();
-			glRotated(-playerRotation + 180.0f, 0, 0, 1);
+		GLRenderer.pushFrame();
+		GLRenderer.modelM4f().translate(mapCenterX, mapCenterY, 0);
+		if(minimap.config.mapConfig.rotateMap.value) {
+			GLRenderer.modelM4f().rotateZ((float) Math.toRadians(-playerRotation + 180.0));
 		}
-
-		glColor3d(1.0, 1.0, 1.0);
-		glEnable(GL_TEXTURE_2D);
+		GLRenderer.setShader(Shaders.INTERFACE);
+		GLRenderer.setColor1i(0xFFFFFFFF);
 		renderMapTiles();
-
-		if(rotate) {
-			glPopMatrix();
-		}
-
-		glPopMatrix();
+		GLRenderer.popFrame();
 
 		if(frameOpacity > 0.0f) {
-			glDisable(GL_ALPHA_TEST);
+			GLRenderer.setShader(Shaders.INTERFACE);
+			GLRenderer.setAlphaTest(0.0f);
+			GLRenderer.setColor4f(1.0f, 1.0f, 1.0f, frameOpacity);
 			glBindTexture(GL_TEXTURE_2D, mapTexture);
-			glColor4f(1.0f, 1.0f, 1.0f, frameOpacity);
 			tessellator.startDrawingQuads();
 			if(rotateFrame) {
 				renderHelper.drawRotatedRectangle(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0.0f, 0.0f, 1.0f, 1.0f, 64, Math.toRadians(playerRotation));
 			}else {
 				renderHelper.drawRectangle(tessellator, mapPosX, mapPosY, mapWidth, mapHeight, 0.0f, 0.0f, 1.0f, 1.0f, 64);
 			}
-
 			tessellator.draw();
-			glEnable(GL_ALPHA_TEST);
 		}
 
-		glDisable(GL_DEPTH_TEST);
+		GLRenderer.disableState(State.DEPTH_TEST);
 
 		renderWaypoints();
 
 		renderPlayerArrow();
 
 		if(minimap.config.showTiles.value) {
-			glBindTexture(GL_TEXTURE_2D, mapTileManager.texture);
-			glDisable(GL_TEXTURE_2D);
-			glColor3d(0.0, 0.0,0.0);
+			GLRenderer.setShader(Shaders.COLOR);
+			GLRenderer.setColor1i(0xFF000000);
 			tessellator.startDrawingQuads();
-			renderHelper.drawRectangle(tessellator, 0, 0, 512, 512, 0.0f, 0.0f, 1.0f, 1.0f, 0);
+			renderHelper.drawRectangleNoUV(tessellator, 0, 0, 512, 512, 0);
 			tessellator.draw();
-			glEnable(GL_TEXTURE_2D);
-			glColor3d(1.0, 1.0, 1.0);
+
+			GLRenderer.setShader(Shaders.INTERFACE);
+			GLRenderer.setColor1i(0xFFFFFFFF);
+			glBindTexture(GL_TEXTURE_2D, mapTileManager.texture);
 			tessellator.startDrawingQuads();
 			renderHelper.drawRectangle(tessellator, 0, 0, 512, 512, 0.0f, 0.0f, 1.0f, 1.0f, 0);
 			tessellator.draw();
@@ -326,10 +311,10 @@ public class MapRender implements WorldListener {
 	}
 
 	public void renderPlayerArrow() {
-		int tex = minimap.minecraftHelper.getTexture("%blur%/player_arrow.png");
-		glEnable(GL_TEXTURE_2D);
+		int tex = minimap.minecraftHelper.getTexture("/assets/textures/player_arrow.png");
+		GLRenderer.setShader(Shaders.INTERFACE);
+		GLRenderer.setColor1i(0xFFFF0000);
 		glBindTexture(GL_TEXTURE_2D, tex);
-		glColor3d(1.0, 0.0, 0.0);
 
 		Double angle = null;
 		if(!mapConfig.rotateMap.value) {
@@ -351,9 +336,10 @@ public class MapRender implements WorldListener {
 			return;
 		}
 
-		int waypointTex = minimap.minecraftHelper.getTexture("%blur%/waypoint.png");
-		int waypointArrowTex = minimap.minecraftHelper.getTexture("%blur%/waypoint_arrow.png");
+		int waypointTex = minimap.minecraftHelper.getTexture("/assets/textures/waypoint.png");
+		int waypointArrowTex = minimap.minecraftHelper.getTexture("/assets/textures/waypoint_arrow.png");
 
+		GLRenderer.setShader(Shaders.INTERFACE);
 		glBindTexture(GL_TEXTURE_2D, waypointTex);
 		int currentTex = waypointTex;
 
@@ -449,9 +435,10 @@ public class MapRender implements WorldListener {
 				zLevel = 100.0f;
 			}
 
+			GLRenderer.setShader(Shaders.INTERFACE);
+
+			GLRenderer.setColor1i(waypoint.color | 0xFF000000);
 			tessellator.startDrawingQuads();
-//			tessellator.setColorOpaque_I(waypoint.color);
-			GLRenderer.setColor1i(waypoint.color);
 			renderHelper.drawIcon(tessellator, x, y, iconSize, zLevel, angle);
 			tessellator.draw();
 
@@ -462,24 +449,22 @@ public class MapRender implements WorldListener {
 				int x1 = (int) (x - (double) (w * size) / 2);
 				int y1 = (int) (y + 14);
 
-				glPushMatrix();
-				glTranslatef(x1, y1, 0.0f);
-				glScalef(size, size, size);
+				GLRenderer.pushFrame();
+				GLRenderer.modelM4f().translate(x1, y1, 0.0f).scale(size, size, size);
 
 				x1 = 0;
 				y1 = 0;
 
-				glDisable(GL_TEXTURE_2D);
-				glColor4f(0.0f, 0.0f, 0.0f, 0.5f);
+				GLRenderer.setShader(Shaders.COLOR);
+				GLRenderer.setColor4f(0.0f, 0.0f, 0.0f, 0.5f);
 				tessellator.startDrawingQuads();
-				renderHelper.drawRectangle(tessellator, x1 - 1, y1 - 1, w + 2, 10, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+				renderHelper.drawRectangleNoUV(tessellator, x1 - 1, y1 - 1, w + 2, 10, 0.0f);
 				tessellator.draw();
 
-				glEnable(GL_TEXTURE_2D);
 				renderHelper.drawString(waypoint.name, x1, y1, 0xFFFFFFFF, false);
 				currentTex = 0;
 
-				glPopMatrix();
+				GLRenderer.popFrame();
 			}
 		}
 	}

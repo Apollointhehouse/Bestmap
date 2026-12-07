@@ -15,7 +15,6 @@ import net.minecraft.client.gui.chat.ScreenChat;
 import net.minecraft.client.net.handler.PacketHandlerClient;
 import net.minecraft.client.option.GameSettings;
 import net.minecraft.client.util.helper.Buffer;
-import net.minecraft.client.world.WorldClient;
 import net.minecraft.client.world.save.LevelStorageClientSP;
 import net.minecraft.core.Global;
 import net.minecraft.core.block.Blocks;
@@ -157,7 +156,7 @@ public class MinecraftHelperImpl implements IMinecraftHelper {
 
 	@Override
 	public boolean isMultiplayer(World world) {
-		return world instanceof WorldClient;
+		return mc.isMultiplayerWorld();
 	}
 
 	@Override
@@ -169,10 +168,9 @@ public class MinecraftHelperImpl implements IMinecraftHelper {
 
 	@Override
 	public String getServerName(World world) {
-		WorldClient worldClient = (WorldClient) world;
 		PacketHandlerClient sendQueue = mc.getSendQueue();
 		NetworkManager netManager = ReflectUtils.getValue(ReflectUtils.getField(PacketHandlerClient.class, "netManager"), sendQueue, NetworkManager.class);
-		Socket socket = ReflectUtils.getValue(ReflectUtils.getField(NetworkManager.class, "networkSocket"), netManager, Socket.class);
+		Socket socket = ReflectUtils.getValue(ReflectUtils.getField(NetworkManager.class, "address"), netManager, Socket.class);
 		return socket.getInetAddress().toString() + ":" + socket.getPort();
 	}
 

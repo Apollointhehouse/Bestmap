@@ -1,13 +1,14 @@
 package dev.apollointhehouse.bestmap.gui;
 
 import dev.apollointhehouse.bestmap.utils.Utils;
+import net.minecraft.client.render.renderer.BlendFactor;
+import net.minecraft.client.render.renderer.GLRenderer;
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.lwjgl.input.Keyboard.*;
-import static org.lwjgl.opengl.GL11.*;
 
 public class GuiTextComponent extends GuiLabel {
 
@@ -18,16 +19,11 @@ public class GuiTextComponent extends GuiLabel {
 	public boolean focused = false;
 
 	private long blinkTime = 0;
-	private long blinkDuration = 600;
 
-	private List<TextComponentListener> textComponentListeners = new ArrayList<>();
+	private final List<TextComponentListener> textComponentListeners = new ArrayList<>();
 
 	public GuiTextComponent(String string) {
 		super(string);
-	}
-
-	public GuiTextComponent(String string, int posX, int posy) {
-		super(string, posX, posy);
 	}
 
 	@Override
@@ -35,7 +31,6 @@ public class GuiTextComponent extends GuiLabel {
 		this.cursorPosition = Utils.clamp(cursorPosition, 0, text.length());
 		this.textSelection = Utils.clamp(textSelection, -1, text.length());
 
-		glEnable(GL_TEXTURE_2D);
 
 		int textColor = getTextColor() | 0xFF000000;
 
@@ -58,18 +53,16 @@ public class GuiTextComponent extends GuiLabel {
 			utils.drawString(str1, posX + offset0, posY, 0xFFFF00);
 			utils.drawString(str2, posX + offset0 + offset1, posY, textColor);
 
-			glDisable(GL_TEXTURE_2D);
-			glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_COLOR);
-
+			GLRenderer.pushFrame();
+			GLRenderer.setBlendFunc(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ONE_MINUS_SRC_COLOR);
 			utils.drawRectangle(posX + offset0, posY - 1, offset1, 10, 0xFFFFFFFF);
-
-			glEnable(GL_TEXTURE_2D);
-			glBlendFunc(770, 771);
+			GLRenderer.popFrame();
 		}else {
 			utils.drawString(text, posX, posY, textColor);
 		}
 
 		if(focused && editable) {
+			long blinkDuration = 600;
 			boolean blink = (System.currentTimeMillis() - blinkTime) % blinkDuration < (blinkDuration / 2);
 			if(blink) {
 				if(cursorPosition == text.length()) {
@@ -79,7 +72,6 @@ public class GuiTextComponent extends GuiLabel {
 				}else {
 					int offset = utils.getStringWidth(text.substring(0, cursorPosition));
 
-					glDisable(GL_TEXTURE_2D);
 					utils.drawRectangle(this.posX + offset, posY - 1, 1, 10, textColor);
 				}
 			}
@@ -113,7 +105,7 @@ public class GuiTextComponent extends GuiLabel {
 			}
 			if(key == KEY_V) {
 				String clipboardString = Utils.getClipboardString();
-				if(clipboardString != null && clipboardString.length() > 0) {
+				if(clipboardString != null && !clipboardString.isEmpty()) {
 					StringBuilder stringBuilder = new StringBuilder();
 					for(int i=0; i < clipboardString.length(); i++) {
 						char c1 = clipboardString.charAt(i);
@@ -122,7 +114,7 @@ public class GuiTextComponent extends GuiLabel {
 						}
 					}
 					clipboardString = stringBuilder.toString();
-					if(clipboardString.length() > 0) {
+					if(!clipboardString.isEmpty()) {
 						if(isTextSelected()) {
 							text = text.substring(0, getSelectionStart()) + clipboardString + text.substring(getSelectionEnd());
 						}else {
@@ -247,10 +239,10 @@ public class GuiTextComponent extends GuiLabel {
 		}
 
 		try {
-			for(int i=0; i < textComponentListeners.size(); i++) {
-				textComponentListeners.get(i).onTextComponentChanged(this);
+			for (TextComponentListener textComponentListener : textComponentListeners) {
+				textComponentListener.onTextComponentChanged(this);
 			}
-		}catch (CancelEventException e) {}
+		} catch (CancelEventException ignored) {}
 	}
 
 	@Override

@@ -1,7 +1,5 @@
 package dev.apollointhehouse.bestmap.gui;
 
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.glDisable;
 
 public class GuiContainerBox extends GuiContainer {
 
@@ -9,7 +7,6 @@ public class GuiContainerBox extends GuiContainer {
 
 	@Override
 	public void draw(float partialTicks) {
-		glDisable(GL_TEXTURE_2D);
 		utils.drawRectangle(posX, posY, width, height, bgColor);
 
 		super.draw(partialTicks);

@@ -5,8 +5,6 @@ import org.lwjgl.input.Mouse;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.*;
-
 public class GuiButton extends GuiElement {
 
 	public GuiScreen screen;
@@ -39,15 +37,12 @@ public class GuiButton extends GuiElement {
 	public void draw(float partialTicks) {
 		mouseOver = screen.getClickElementAt(screen.cursorX, screen.cursorY) == this;
 
-		glDisable(GL_TEXTURE_2D);
 		utils.drawRectangle(posX, posY, width, height, getColor());
 
 		if(text != null) {
-			glEnable(GL_TEXTURE_2D);
 			utils.drawCenteredString(text, posX + width / 2, posY + height / 2 - 4, getTextColor());
 		}
 		if(icon >= 0) {
-			glEnable(GL_TEXTURE_2D);
 			utils.drawIconWithShadow(icon, posX + width / 2 - 4, posY + height / 2 - 4, getTextColor());
 		}
 	}

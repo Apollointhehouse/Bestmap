@@ -8,7 +8,7 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.*;
 
 public abstract class Utils {
 
@@ -29,7 +29,7 @@ public abstract class Utils {
 				byte a = (byte) ((color >> 24) & 0xFF);
 				byte r = (byte) ((color >> 16) & 0xFF);
 				byte g = (byte) ((color >>  8) & 0xFF);
-				byte b = (byte) ((color >>  0) & 0xFF);
+				byte b = (byte) ((color) & 0xFF);
 
 				buffer.put(r);
 				buffer.put(g);
@@ -42,7 +42,7 @@ public abstract class Utils {
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
 
 		int filterMode = filter ? GL_LINEAR : GL_NEAREST;
-		int wrapMode = repeat ? GL_REPEAT : GL_CLAMP;
+		int wrapMode = repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE;
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filterMode);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filterMode);

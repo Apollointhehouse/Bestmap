@@ -4,12 +4,9 @@ import dev.apollointhehouse.bestmap.gui.GuiScreen;
 import dev.apollointhehouse.bestmap.gui.IGuiUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.renderer.GLRenderer;
-import net.minecraft.client.render.tessellator.Tessellator;
+import net.minecraft.client.render.renderer.Shaders;
 import net.minecraft.client.render.tessellator.TessellatorShader;
 import net.minecraft.core.sound.SoundCategory;
-
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.glBindTexture;
 
 public class GuiUtilsImpl implements IGuiUtils {
 
@@ -19,16 +16,18 @@ public class GuiUtilsImpl implements IGuiUtils {
 		this.mc = mc;
 	}
 
+	public static int fixTextAlpha(int color) {
+		return (color & 0xFF000000) == 0 ? color | 0xFF000000 : color;
+	}
+
 	@Override
 	public void drawString(String string, int x, int y, int color) {
-		GLRenderer.setColor1i(color);
-		mc.font.render(string, x, y);
+		mc.font.render(string, x, y).setColor(fixTextAlpha(color)).call();
 	}
 
 	@Override
 	public void drawCenteredString(String string, int x, int y, int color) {
-		GLRenderer.setColor1i(color);
-		mc.font.renderCentered(string, x, y);
+		mc.font.renderCentered(string, x, y).setColor(fixTextAlpha(color)).call();
 	}
 
 	@Override
@@ -47,13 +46,16 @@ public class GuiUtilsImpl implements IGuiUtils {
 		int y0 = y;
 		int x1 = x + w;
 		int y1 = y + h;
-		tessellator.startDrawingQuads();
+		GLRenderer.pushFrame();
+		GLRenderer.setShader(Shaders.COLOR);
 		GLRenderer.setColor4i(r, g, b, a);
+		tessellator.startDrawingQuads();
 		tessellator.addVertex(x0, y0, 0);
 		tessellator.addVertex(x0, y1, 0);
 		tessellator.addVertex(x1, y1, 0);
 		tessellator.addVertex(x1, y0, 0);
 		tessellator.draw();
+		GLRenderer.popFrame();
 	}
 
 	@Override
@@ -93,7 +95,7 @@ public class GuiUtilsImpl implements IGuiUtils {
 
 	@Override
 	public void drawIcon(int icon, int x, int y, int color) {
-		glBindTexture(GL_TEXTURE_2D, mc.textureManager.loadTexture("/minimap/gui.png").id());
+		mc.textureManager.loadTexture("/minimap/gui.png").bind();
 
 		int a = color >> 24 & 0xFF;
 		int r = color >> 16 & 0xFF;
@@ -117,13 +119,16 @@ public class GuiUtilsImpl implements IGuiUtils {
 		int y1 = y + 8;
 
 		TessellatorShader tessellator = GLRenderer.getTessellator();
-		tessellator.startDrawingQuads();
+		GLRenderer.pushFrame();
+		GLRenderer.setShader(Shaders.INTERFACE);
 		GLRenderer.setColor4i(r, g, b, a);
+		tessellator.startDrawingQuads();
 		tessellator.addVertexWithUV(x, y, 0, u0, v0);
 		tessellator.addVertexWithUV(x, y1, 0, u0, v1);
 		tessellator.addVertexWithUV(x1, y1, 0, u1, v1);
 		tessellator.addVertexWithUV(x1, y, 0, u1, v0);
 		tessellator.draw();
+		GLRenderer.popFrame();
 	}
 
 	@Override
@@ -148,13 +153,16 @@ public class GuiUtilsImpl implements IGuiUtils {
 		int y0 = y;
 		int x1 = x + w;
 		int y1 = y + h;
-		tessellator.startDrawingQuads();
+		GLRenderer.pushFrame();
+		GLRenderer.setShader(Shaders.INTERFACE);
 		GLRenderer.setColor4i(r, g, b, a);
+		tessellator.startDrawingQuads();
 		tessellator.addVertexWithUV(x0, y0, 0, u0, v0);
 		tessellator.addVertexWithUV(x0, y1, 0, u0, v1);
 		tessellator.addVertexWithUV(x1, y1, 0, u1, v1);
 		tessellator.addVertexWithUV(x1, y0, 0, u1, v0);
 		tessellator.draw();
+		GLRenderer.popFrame();
 	}
 
 }

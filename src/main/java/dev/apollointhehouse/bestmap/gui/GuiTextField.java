@@ -2,8 +2,6 @@ package dev.apollointhehouse.bestmap.gui;
 
 import org.lwjgl.input.Mouse;
 
-import static org.lwjgl.opengl.GL11.GL_TEXTURE_2D;
-import static org.lwjgl.opengl.GL11.glDisable;
 
 public class GuiTextField extends GuiElement {
 
@@ -26,7 +24,6 @@ public class GuiTextField extends GuiElement {
 
 	@Override
 	public void draw(float partialTicks) {
-		glDisable(GL_TEXTURE_2D);
 		utils.drawRectangle(posX, posY, width, height, getBackgroundColor());
 
 		textComponent.posX = this.posX + 2;

@@ -4,7 +4,7 @@ import org.lwjgl.input.Keyboard;
 
 public abstract class GuiScreen extends GuiContainer {
 
-	private GuiScreen parentScreen;
+	private final GuiScreen parentScreen;
 
 	public int width;
 	public int height;
@@ -33,8 +33,7 @@ public abstract class GuiScreen extends GuiContainer {
 	@Override
 	public void keyEvent(char c, int key, int mouseX, int mouseY) {
 		super.keyEvent(c, key, mouseX, mouseY);
-		if(Keyboard.isKeyDown(key)) {
-			if(key == Keyboard.KEY_ESCAPE) {
+		if(key == Keyboard.KEY_ESCAPE) {
 				close();
 				throw new CancelEventException();
 			}
@@ -45,7 +44,6 @@ public abstract class GuiScreen extends GuiContainer {
 			if(key == Keyboard.KEY_F5) {
 				onResize();
 			}
-		}
 	}
 
 	public abstract void onInit();

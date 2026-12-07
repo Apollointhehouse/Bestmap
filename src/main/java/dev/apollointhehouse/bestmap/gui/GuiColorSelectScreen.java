@@ -5,6 +5,8 @@ import dev.apollointhehouse.bestmap.gui.GuiNavigationContainer.Position;
 import dev.apollointhehouse.bestmap.gui.GuiTextElement.Align;
 import dev.apollointhehouse.bestmap.utils.Utils;
 import net.minecraft.client.GLAllocation;
+import net.minecraft.client.render.renderer.GLRenderer;
+import net.minecraft.client.render.renderer.State;
 import org.lwjgl.input.Mouse;
 
 import java.awt.*;
@@ -12,7 +14,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.*;
 
 public class GuiColorSelectScreen extends GuiScreen implements TextComponentListener {
 
@@ -321,16 +323,16 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, res, res, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filterMode);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filterMode);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 		buffer.position(size1).limit(sizeTotal);
 		glBindTexture(GL_TEXTURE_2D, colorPickerTexture2);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 256, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filterMode);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filterMode);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	}
 
 	public void createTextures() {
@@ -363,11 +365,11 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 
 		@Override
 		public void draw(float partialTicks) {
-			glEnable(GL_TEXTURE_2D);
-			glDisable(GL_BLEND);
+			GLRenderer.pushFrame();
+			GLRenderer.disableState(State.BLEND);
 			glBindTexture(GL_TEXTURE_2D, getTexture());
 			utils.drawTexturedRectangle(posX, posY, width, height, 0.0f, 0.0f, 1.0f, 1.0f, 0xFFFFFFFF);
-			glEnable(GL_BLEND);
+			GLRenderer.popFrame();
 
 			if(dragging) {
 				updateColor(screen.cursorX, screen.cursorY);
@@ -405,7 +407,6 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 			int selectionX = (int) (posX + screen.saturation * (width - 1));
 			int selectionY = (int) (posY + (1.0f - screen.brightness) * (height - 1));
 
-			glDisable(GL_TEXTURE_2D);
 			utils.drawRectangle(selectionX, selectionY, 1, 1, 0xFFFFFFFF);
 			utils.drawRectangle(selectionX-1, selectionY, 1, 1, 0xFF000000);
 			utils.drawRectangle(selectionX+1, selectionY, 1, 1, 0xFF000000);
@@ -440,7 +441,6 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 
 			int selectionY = (int) (posY + (1.0f - screen.hue) * (height - 1));
 
-			glDisable(GL_TEXTURE_2D);
 			utils.drawRectangle(posX, selectionY, width, 1, 0xFF000000);
 		}
 
@@ -469,7 +469,6 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 		@Override
 		public void draw(float partialTicks) {
 			int heightHalf = height / 2;
-			glDisable(GL_TEXTURE_2D);
 			utils.drawRectangle(posX, posY, width, heightHalf, screen.color | 0xFF000000);
 			utils.drawRectangle(posX, posY + heightHalf, width, height - heightHalf, screen.previousColor | 0xFF000000);
 		}

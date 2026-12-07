@@ -6,8 +6,6 @@ import dev.apollointhehouse.bestmap.gui.GuiButton;
 import dev.apollointhehouse.bestmap.gui.GuiContextMenu;
 import dev.apollointhehouse.bestmap.waypoint.Waypoint;
 
-import static org.lwjgl.opengl.GL11.*;
-
 public class GuiWaypointButton extends GuiButton {
 
 	public GuiWaypoints guiWaypoints;
@@ -26,10 +24,8 @@ public class GuiWaypointButton extends GuiButton {
 
 		int colorSquareSize = height;
 
-		glDisable(GL_TEXTURE_2D);
 		utils.drawRectangle(posX + width - colorSquareSize, posY, colorSquareSize, colorSquareSize, waypoint.color | 0xFF000000);
 
-		glEnable(GL_TEXTURE_2D);
 		utils.drawString(waypoint.name, posX + 2, posY + height / 2 - 4, waypoint.visible ? Colors.buttonText : Colors.buttonTextDeactivated);
 	}
 

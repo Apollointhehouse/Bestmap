@@ -7,7 +7,6 @@ import dev.apollointhehouse.bestmap.data.WorldData;
 import dev.apollointhehouse.bestmap.data.WorldDataManager;
 import dev.apollointhehouse.bestmap.event.RenderGuiCallback;
 import dev.apollointhehouse.bestmap.event.TickCallback;
-import dev.apollointhehouse.bestmap.event.UpdateChunksCallback;
 import dev.apollointhehouse.bestmap.gui.GuiConfigGeneral;
 import dev.apollointhehouse.bestmap.gui.GuiScreen;
 import dev.apollointhehouse.bestmap.gui.IGuiUtils;
@@ -25,6 +24,10 @@ import dev.apollointhehouse.bestmap.render.style.MapStyleGenerated;
 import dev.apollointhehouse.bestmap.render.style.MapStyleInternal;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.render.renderer.BlendFactor;
+import net.minecraft.client.render.renderer.GLRenderer;
+import net.minecraft.client.render.renderer.Shaders;
+import net.minecraft.client.render.renderer.State;
 import net.minecraft.core.world.World;
 import org.lwjgl.input.Keyboard;
 import org.slf4j.Logger;
@@ -34,14 +37,13 @@ import turniplabs.halplibe.util.dependency.Key;
 
 import java.io.File;
 
-import static org.lwjgl.opengl.GL43.*;
 
 public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback {
 	public static final String MOD_ID = HalpLibe.registerMod("bestmap", true);
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 
-	public static final Bestmap instance = new Bestmap();
+	public static Bestmap instance;
 
 	public IMinecraftHelper minecraftHelper = new MinecraftHelperImpl();
 	public Minecraft mc = minecraftHelper.getMinecraftInstance();
@@ -54,6 +56,10 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 	public WorldDataManager worldDataManager;
 	public WorldData worldData;
 
+	public Bestmap() {
+		instance = this;
+	}
+
 	@Override
 	public void onInitialize() {
 //		CommonEvents.BEFORE_GAME_START.listen(Key.of(MOD_ID), this::beforeGameStart);
@@ -64,16 +70,23 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 		TickCallback.EVENT.listen(Key.of("bestmap"), this);
 		RenderGuiCallback.EVENT.listen(Key.of("bestmap"), this);
 
-		mapRender = new MapRender(this);
-		minecraftHelper.addWorldListener(theWorld, mapRender);
 		config = new Config();
 		loadConfig();
 		worldDataManager = new WorldDataManager(this);
+		guiUtils = new GuiUtilsImpl(mc);
+	}
+
+	private void initRendering() {
+		log("Initializing rendering...");
+
+		mapRender = new MapRender(this);
+		minecraftHelper.addWorldListener(theWorld, mapRender);
 		tileColors = minecraftHelper.getTileColors();
 		tileColors.createTileColors();
 		blockRenderManager = new BlockRenderManager(tileColors);
-		guiUtils = new GuiUtilsImpl(mc);
 		updateStyle();
+
+		log("Done!");
 	}
 
 	public void loadConfig() {
@@ -100,6 +113,7 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 	}
 
 	public void updateStyle() {
+		if(mapRender == null) return;
 		mapRender.setStyle(getMapStyleFromConfig());
 	}
 
@@ -125,16 +139,20 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 	public void handle(TickCallback.Event event) {}
 
 	public void onReload() {
+		if(mapRender == null) return;
 		tileColors.createTileColors();
 		updateStyle();
 	}
-
 
 	@Override
 	public void handle(RenderGuiCallback.Event event) {
 		float partialTicks = event.partialTicks();
 
-		log("render!");
+		if(mapRender == null) {
+			initRendering();
+		}
+
+//		log("render!");
 
 		World newWorld = mc.currentWorld;
 		if(newWorld != theWorld) {
@@ -161,59 +179,60 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 			return;
 		}
 
-		glDisable(GL_LIGHTING);
-		glDisable(GL_DEPTH_TEST);
-		glDisable(GL_FOG);
-
-		glColor3d(1.0, 1.0, 1.0);
-
-		glMatrixMode(GL_PROJECTION);
-		glPushMatrix();
-		glLoadIdentity();
-
-		glMatrixMode(GL_MODELVIEW);
-		glPushMatrix();
-		glLoadIdentity();
-
 		if(renderMap) {
-			glPushMatrix();
-			glOrtho(0, minecraftHelper.getDisplayWidth(), minecraftHelper.getDisplayHeight(), 0, -1000, 1000);
-
-			mapRender.renderMap(partialTicks);
-
-			glPopMatrix();
+			beginOverlayFrame(minecraftHelper.getDisplayWidth(), minecraftHelper.getDisplayHeight());
+			try {
+				mapRender.renderMap(partialTicks);
+			} finally {
+				endOverlayFrame();
+			}
 		}
 
 		if(renderGui) {
 			float guiScale = minecraftHelper.getGuiScaleFactor();
 
-			glPushMatrix();
-			glOrtho(0, minecraftHelper.getDisplayWidth() / guiScale, minecraftHelper.getDisplayHeight() / guiScale, 0, -1000, 1000);
+			beginOverlayFrame(minecraftHelper.getDisplayWidth() / guiScale, minecraftHelper.getDisplayHeight() / guiScale);
+			try {
+				if(!screen.isInitialized()) {
+					screen.init();
+				}
 
-			if(!screen.isInitialized()) {
-				screen.init();
+				int w = minecraftHelper.getScaledWidth();
+				int h = minecraftHelper.getScaledHeight();
+				if(w != screen.width || h != screen.height) {
+					screen.width = w;
+					screen.height = h;
+					screen.onResize();
+				}
+
+				screen.draw(partialTicks);
+			} finally {
+				endOverlayFrame();
 			}
-
-			int w = minecraftHelper.getScaledWidth();
-			int h = minecraftHelper.getScaledHeight();
-			if(w != screen.width || h != screen.height) {
-				screen.width = w;
-				screen.height = h;
-				screen.onResize();
-			}
-
-			glDisable(GL_DEPTH_TEST);
-			glDisable(GL_TEXTURE_2D);
-			glEnable(GL_BLEND);
-			glBlendFunc(770, 771);
-			screen.draw(partialTicks);
-
-			glPopMatrix();
 		}
+	}
 
-		glPopMatrix();
-		glMatrixMode(GL_PROJECTION);
-		glPopMatrix();
+	private static void beginOverlayFrame(float width, float height) {
+		GLRenderer.pushFrame();
+		GLRenderer.projectionM4f().setOrtho(0, width, height, 0, -1000, 1000);
+		GLRenderer.viewM4f().identity();
+		GLRenderer.modelM4f().identity();
+		GLRenderer.textureM4f().identity();
+		GLRenderer.setShader(Shaders.INTERFACE);
+		GLRenderer.setColor1i(0xFFFFFFFF);
+		GLRenderer.setAlphaTest(0.0f);
+		GLRenderer.setLightMapStrength(0.0f);
+		GLRenderer.disableState(State.DEPTH_TEST);
+		GLRenderer.disableState(State.CULL_FACE);
+		GLRenderer.enableState(State.BLEND);
+		GLRenderer.setBlendFunc(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
+		GLRenderer.setColorMask(true, true, true, true);
+		GLRenderer.setDepthMask(true);
+	}
+
+	private static void endOverlayFrame() {
+		GLRenderer.popFrame();
+		GLRenderer.projectionM4f();
 	}
 
 	public void updateInput() {

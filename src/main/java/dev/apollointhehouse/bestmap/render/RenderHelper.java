@@ -2,8 +2,7 @@ package dev.apollointhehouse.bestmap.render;
 
 import dev.apollointhehouse.bestmap.Bestmap;
 import net.minecraft.client.render.font.FontRenderer;
-import net.minecraft.client.render.renderer.GLRenderer;
-import net.minecraft.client.render.tessellator.Tessellator;
+import dev.apollointhehouse.bestmap.mc.impl.GuiUtilsImpl;
 import net.minecraft.client.render.tessellator.TessellatorShader;
 
 public class RenderHelper {
@@ -22,29 +21,35 @@ public class RenderHelper {
 	}
 
 	public void drawRectangle(TessellatorShader tessellator, double x, double y, double w, double h, float u0, float v0, float u1, float v1, double zLevel) {
-		double x0 = x;
-		double y0 = y;
 
 		double x1 = x + w;
 		double y1 = y + h;
 
-		tessellator.addVertexWithUV(x0, y0, zLevel, u0, v0);
-		tessellator.addVertexWithUV(x0, y1, zLevel, u0, v1);
+		tessellator.addVertexWithUV(x, y, zLevel, u0, v0);
+		tessellator.addVertexWithUV(x, y1, zLevel, u0, v1);
 		tessellator.addVertexWithUV(x1, y1, zLevel, u1, v1);
-		tessellator.addVertexWithUV(x1, y0, zLevel, u1, v0);
+		tessellator.addVertexWithUV(x1, y, zLevel, u1, v0);
+	}
+
+	public void drawRectangleNoUV(TessellatorShader tessellator, double x, double y, double w, double h, double zLevel) {
+		double x1 = x + w;
+		double y1 = y + h;
+
+		tessellator.addVertex(x, y, zLevel);
+		tessellator.addVertex(x, y1, zLevel);
+		tessellator.addVertex(x1, y1, zLevel);
+		tessellator.addVertex(x1, y, zLevel);
 	}
 
 	public void drawRectangleInt(TessellatorShader tessellator, int x, int y, int w, int h, float u0, float v0, float u1, float v1, int zLevel) {
-		int x0 = x;
-		int y0 = y;
 
 		int x1 = x + w;
 		int y1 = y + h;
 
-		tessellator.addVertexWithUV(x0, y0, zLevel, u0, v0);
-		tessellator.addVertexWithUV(x0, y1, zLevel, u0, v1);
+		tessellator.addVertexWithUV(x, y, zLevel, u0, v0);
+		tessellator.addVertexWithUV(x, y1, zLevel, u0, v1);
 		tessellator.addVertexWithUV(x1, y1, zLevel, u1, v1);
-		tessellator.addVertexWithUV(x1, y0, zLevel, u1, v0);
+		tessellator.addVertexWithUV(x1, y, zLevel, u1, v0);
 	}
 
 	/**
@@ -64,7 +69,7 @@ public class RenderHelper {
 		double p1y = y + h;
 
 		double p2x = x + w;
-		double p2y = y + w;
+		double p2y = y + h;
 
 		double p3x = x + w;
 		double p3y = y;
@@ -112,8 +117,11 @@ public class RenderHelper {
 	}
 
 	public void drawString(String text, int x, int y, int color, boolean shadow) {
-		GLRenderer.setColor1i(color);
-		fontRenderer.render(text, x, y);
+		var builder = fontRenderer.render(text, x, y).setColor(GuiUtilsImpl.fixTextAlpha(color));
+		if(shadow) {
+			builder.setShadow();
+		}
+		builder.call();
 	}
 
 	public int getStringWidth(String text) {
