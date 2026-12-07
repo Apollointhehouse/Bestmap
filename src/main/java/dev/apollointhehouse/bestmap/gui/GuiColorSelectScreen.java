@@ -7,7 +7,6 @@ import dev.apollointhehouse.bestmap.utils.Utils;
 import net.minecraft.client.GLAllocation;
 import net.minecraft.client.render.renderer.GLRenderer;
 import net.minecraft.client.render.renderer.State;
-import org.lwjgl.input.Mouse;
 
 import java.awt.*;
 import java.nio.ByteBuffer;
@@ -378,11 +377,11 @@ public class GuiColorSelectScreen extends GuiScreen implements TextComponentList
 
 		@Override
 		public void mouseEvent(int button, int mouseX, int mouseY) {
-			if(Mouse.isButtonDown(button) && screen.getClickElementAt(mouseX, mouseY) == this) {
+			if(isMouseButtonDown(button) && screen.getClickElementAt(mouseX, mouseY) == this) {
 				dragging = true;
 				updateColor(mouseX, mouseY);
 			}
-			if(!Mouse.isButtonDown(button) && dragging) {
+			if(!isMouseButtonDown(button) && dragging) {
 				dragging = false;
 				updateColor(mouseX, mouseY);
 			}

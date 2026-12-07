@@ -1,6 +1,5 @@
 package dev.apollointhehouse.bestmap.gui;
 
-import org.lwjgl.input.Mouse;
 
 
 public class GuiTextField extends GuiElement {
@@ -40,7 +39,7 @@ public class GuiTextField extends GuiElement {
 
 	@Override
 	public void mouseEvent(int button, int mouseX, int mouseY) {
-		if(Mouse.isButtonDown(button)) {
+		if(isMouseButtonDown(button)) {
 			if(screen.getClickElementAt(mouseX, mouseY) == this) {
 				if(button == 1) {
 					textComponent.setText("");

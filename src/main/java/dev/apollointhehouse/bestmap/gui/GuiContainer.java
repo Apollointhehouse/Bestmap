@@ -19,44 +19,43 @@ public class GuiContainer extends GuiElement {
 
 	@Override
 	public void draw(float partialTicks) {
-		for(int i=0; i < elements.size(); i++) {
-			elements.get(i).draw(partialTicks);
+		for (GuiElement element : elements) {
+			element.draw(partialTicks);
 		}
 	}
 
 	@Override
 	public void keyEvent(char c, int key, int mouseX, int mouseY) {
-		for(int i=0; i < elements.size(); i++) {
-			elements.get(i).keyEvent(c, key, mouseX, mouseY);
+		for (GuiElement element : elements) {
+			element.keyEvent(c, key, mouseX, mouseY);
 		}
 	}
 
 	@Override
 	public void mouseEvent(int button, int mouseX, int mouseY) {
-		for(int i=0; i < elements.size(); i++) {
-			elements.get(i).mouseEvent(button, mouseX, mouseY);
+		for (GuiElement element : elements) {
+			element.mouseEvent(button, mouseX, mouseY);
 		}
 	}
 
 	@Override
 	public void scrollEvent(int dir, int mouseX, int mouseY) {
-		for(int i=0; i < elements.size(); i++) {
-			elements.get(i).scrollEvent(dir, mouseX, mouseY);
+		for (GuiElement element : elements) {
+			element.scrollEvent(dir, mouseX, mouseY);
 		}
 	}
 
 	@Override
 	public void onResize() {
-		for(int i=0; i < elements.size(); i++) {
-			elements.get(i).onResize();
+		for (GuiElement element : elements) {
+			element.onResize();
 		}
 	}
 
 	public GuiElement getClickElementAt(int x, int y) {
 		for(int i = elements.size() - 1; i >= 0; i--) {
 			GuiElement element = elements.get(i);
-			if(element instanceof GuiContainer) {
-				GuiContainer container = (GuiContainer) element;
+			if(element instanceof GuiContainer container) {
 				GuiElement element1 = container.getClickElementAt(x, y);
 				if(element1 != null) {
 					return element1;
@@ -70,14 +69,12 @@ public class GuiContainer extends GuiElement {
 	}
 
 	public boolean containsElement(GuiElement element) {
-		for(int i=0; i < elements.size(); i++) {
-			GuiElement e = elements.get(i);
-			if(e == element) {
+		for (GuiElement e : elements) {
+			if (e == element) {
 				return true;
 			}
-			if(e instanceof GuiContainer) {
-				GuiContainer container = (GuiContainer) e;
-				if(container.containsElement(element)) {
+			if (e instanceof GuiContainer container) {
+				if (container.containsElement(element)) {
 					return true;
 				}
 			}

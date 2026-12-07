@@ -1,6 +1,5 @@
 package dev.apollointhehouse.bestmap.gui;
 
-import org.lwjgl.input.Mouse;
 
 public class GuiContextMenu extends GuiContainer {
 
@@ -72,7 +71,7 @@ public class GuiContextMenu extends GuiContainer {
 		}catch (CancelEventException e) {
 			screen.elements.remove(this);
 		}
-		if(Mouse.isButtonDown(button)) {
+		if(isMouseButtonDown(button)) {
 			GuiElement clickElement = screen.getClickElementAt(mouseX, mouseY);
 			if(clickElement == this) {
 				screen.elements.remove(this);

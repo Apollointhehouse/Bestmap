@@ -14,47 +14,37 @@ public class MapStyleCustom implements MapStyle {
 		this.round = round;
 	}
 
-	public InputStream getInternalResource(String path) {
-		InputStream stream = Bestmap.class.getResourceAsStream(path);
-		if(stream == null) {
-			throw new NullPointerException("Resource doesn't exist: '"+path+"'!");
-		}
-		return stream;
-	}
-
 	public InputStream getResource(String path) {
 		return Bestmap.instance.minecraftHelper.getResource(path);
 	}
 
 	public BufferedImage getImage(String path) {
-		InputStream stream = null;
-		try {
-			stream = getResource(path);
-			return ImageIO.read(stream);
-		}catch (Exception e) {
-			throw new RuntimeException("Error reading image: '"+path+"'", e);
-		}finally {
+		try (InputStream stream = getResource(path)) {
 			try {
-				stream.close();
-			}catch (Exception e) {}
-		}
+				return ImageIO.read(stream);
+			} catch (Exception e) {
+				throw new RuntimeException("Error reading image: '" + path + "'", e);
+			}
+		} catch (Exception ignored) {}
+
+		return null;
 	}
 
 	@Override
 	public BufferedImage getMapTexture() {
 		if(round) {
-			return getImage("/minimap/roundmap.png");
-		}else {
-			return getImage("/minimap/squaremap.png");
+			return getImage("/assets/textures/minimap/roundmap.png");
+		} else {
+			return getImage("/assets/textures/minimap/squaremap.png");
 		}
 	}
 
 	@Override
 	public BufferedImage getMaskTexture() {
 		if(round) {
-			return getImage("/minimap/roundmap_mask.png");
+			return getImage("/assets/textures/minimap/roundmap_mask.png");
 		}else {
-			return getImage("/minimap/squaremap_mask.png");
+			return getImage("/assets/textures/minimap/squaremap_mask.png");
 		}
 	}
 

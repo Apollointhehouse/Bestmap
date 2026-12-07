@@ -1,6 +1,5 @@
 package dev.apollointhehouse.bestmap.gui;
 
-import org.lwjgl.input.Mouse;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +56,7 @@ public class GuiButton extends GuiElement {
 
 	@Override
 	public void mouseEvent(int button, int mouseX, int mouseY) {
-		if(screen.getClickElementAt(mouseX, mouseY) == this && Mouse.isButtonDown(button)) {
+		if(screen.getClickElementAt(mouseX, mouseY) == this && isMouseButtonDown(button)) {
 			if(clickable) {
 				utils.playButtonSound();
 				onClick(button);

@@ -20,7 +20,7 @@ public class WorldData {
 	public World world;
 	public IDimension dimension;
 
-	private List<Waypoint> waypoints = new ArrayList<>();
+	private final List<Waypoint> waypoints = new ArrayList<>();
 
 	private boolean savingAll = false;
 

@@ -124,8 +124,8 @@ public class Bestmap implements ModInitializer, TickCallback, RenderGuiCallback 
 		if(style == 1) return new MapStyleGenerated(round, 0xc22020); // Red
 		if(style == 2) return new MapStyleGenerated(round, 0x22b422); // Green
 		if(style == 3) return new MapStyleGenerated(round, 0x0a0a0a); // Gray
-		if(style == 4) return new MapStyleInternal("/rei/", round, true);
-		if(style == 5) return new MapStyleInternal("/zan/", round, false);
+		if(style == 4) return new MapStyleInternal("/assets/textures/rei/", round, true);
+		if(style == 5) return new MapStyleInternal("/assets/textures/zan/", round, false);
 		if(style == 6) return new MapStyleCustom(round);
 
 		return new MapStyleGenerated(round, 0x0f39ae); // Blue
